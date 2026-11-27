@@ -2,10 +2,23 @@
 // Copyright (C) 2026 the Immage authors
 
 // the drop-down menus of Advanced mode (instances, darktable presets, Add
-// module): opened under their button, kept on screen, flipped above it when
+// module) and of the Presets panel's tiles: opened under their button, kept on screen, flipped above it when
 // there is no room below, and closed by a click elsewhere, a scroll or a resize
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useDismiss } from "./MasksPanel";
+
+// a menu closes on a click outside it, or Escape
+export function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLElement | null>) {
+  const closer = useRef(close);
+  closer.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) closer.current(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closer.current(); };
+    window.addEventListener("pointerdown", away, true);
+    window.addEventListener("keydown", esc, true);
+    return () => { window.removeEventListener("pointerdown", away, true); window.removeEventListener("keydown", esc, true); };
+  }, [open, box]);
+}
 
 export type MenuAt = { x: number; y: number; above: number; left?: boolean };
 

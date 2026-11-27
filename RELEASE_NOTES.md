@@ -3,7 +3,23 @@
 The section for each version is the text of its release on GitHub, and
 what Immage's update banner shows under Release Notes.
 
-## 0.48.0
+## Unreleased
+
+Improvements
+
+- Apply a preset to all the selected photos at once from its ⋯ menu in the
+  Presets panel, built-in presets included. It runs as one paste, so ⌘Z
+  undoes it on every photo.
+- In the New Preset dialog, Check All and Check None sit beside the Settings
+  heading.
+
+Bug fixes
+
+- A preset tile's ⋯ menu no longer gets cut off at the edge of the Presets
+  panel.
+- Pasting a film simulation onto a converted negative, or a negative
+  conversion onto a film simulation, now turns the other one off rather than
+  leaving both on.
 
 Improvements
 

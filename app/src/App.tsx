@@ -5219,18 +5219,24 @@ export default function App() {
     return { profile: loadNewPhotosProfile(), lensMethod: loadNewPhotosLensMethod(), compensation: loadExposureCompNew(), auto: loadAutoToneNew(),
       preset: preset ? { values: presetValues(preset), rawOnly: preset.rawOnly, nonRaw: loadNewPhotosNonRaw() } : null };
   };
-  const pasteSettings = async (previousClip?: Clip) => {
+  // `preset`: a preset's settings, passed as the clip, onto the selection
+  // (the Presets panel's Apply to selected photos), where a clip passed
+  // alone, Previous's, goes onto the open photo only
+  const pasteSettings = async (previousClip?: Clip, preset?: string) => {
     const c = previousClip ?? clip.current, active = currentRef.current;
     if (!c || croppingRef.current || pastingRef.current || aiBusy) return;
     const entry = gridRef.current
       ? (inspectedRef.current ?? (active ? imagesRef.current.find(i => isOpen(i, active)) : null) ?? openCell)
       : (imagesRef.current.find(i => isOpen(i, active)) ?? openCell);
-    const { targets, skipped } = pasteTargets(imagesRef.current, previousClip ? new Set<number>() : selectionRef.current, entry, isRemote);
+    const { targets, skipped } = pasteTargets(imagesRef.current, previousClip && preset === undefined ? new Set<number>() : selectionRef.current,
+                                             entry, isRemote);
     if (!targets.length) { setStatus(t("app.status.pasteNoLocalPhotos")); return; }
     const frozen = structuredClone(c);
     const defaults = newPhotoDefaults();
     const hadSession = !!session.current && !!active;
-    const before = hadSession ? snapshot(session.current!, `Paste settings on ${targets.length} photo${targets.length === 1 ? "" : "s"}`) : null;
+    const plural = targets.length === 1 ? "" : "s";
+    const before = hadSession ? snapshot(session.current!, preset !== undefined ? `Preset: ${preset} on ${targets.length} photo${plural}`
+      : `Paste settings on ${targets.length} photo${plural}`) : null;
     pastingRef.current = true;
     setPasting(t("app.status.pastePreparing"));
     let message = "";
@@ -5251,7 +5257,8 @@ export default function App() {
         }
       }
       message = result.error ? t("app.status.pasteError", { error: result.error })
-        : t("app.status.pasteSuccess", { count: targets.length, plural: targets.length === 1 ? "" : "s", skipped: skipped ? t("app.status.pasteSkipped", { count: skipped }) : "" });
+        : t(preset !== undefined ? "app.status.presetAppliedMany" : "app.status.pasteSuccess",
+            { name: preset ?? "", count: targets.length, plural, skipped: skipped ? t("app.status.pasteSkipped", { count: skipped }) : "" });
     } catch (e) { message = t("app.status.pasteError", { error: e }); }
     finally {
       // No normal navigation: preserve selection and both undo stacks.
@@ -8119,6 +8126,8 @@ export default function App() {
                           onWant={(keys) => { wantedTiles.current = keys; requestTiles(); }}
                           onLook={applyLook}
                           onApply={applyPreset}
+                          selected={selection.size}
+                          onApplySelected={(p) => void pasteSettings({ values: presetValues(p) }, p.name)}
                           onHover={hoverTile}
                           lookAmount={lookAmount}
                           onLookAmount={(v) => { record(["look:amount"]); setLookAmount(v); session.current?.setLookAmount(v); }}

@@ -13,7 +13,7 @@ import { clusterPaths } from "./colormapping";
 import { LAYOUTS, editOf, groupLayouts, layoutPaths, layoutFor, layoutRank, shows } from "./advancedLayout";
 import { searchModules, type SearchHit } from "./advancedSearch";
 import { MASK_MODULES, TONE_MAPPER_OPS, localMaps, panels } from "./manifest";
-import { useDismiss } from "./MasksPanel";
+import { useDismiss } from "./cardMenu";
 import { AddModuleMenu } from "./AddModuleMenu";
 import { GRAPHS } from "./graphMaps";
 import { MAX_NODES } from "./tonecurve";

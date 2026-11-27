@@ -7,7 +7,9 @@
 // beside them, looks: darktable styles (film emulations) the engine puts on
 // extra module instances, one look at a time. both can be shared as files
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileDown, Plus, Save, Share, Trash } from "lucide-react";
+import { menuKeys, useCardMenu } from "./cardMenu";
 import { blacksFromLinear, controlById, panels, type Values } from "./manifest";
 import { commands, type Value } from "./commands";
 import type { Frame } from "./session";
@@ -229,7 +231,10 @@ const PARTS: Part[] = (() => {
 export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, onApply, onLook, onCreate, onDelete,
                               fold, onAnyOpen, focusMode, onHover, amount, onAmount, onRename, onUpdate,
                               lookAmount, onLookAmount, newPhotos, onNewPhotos, onImport, onExportPreset,
-                              onExportLook, onDeleteLook }: {
+                              onExportLook, onDeleteLook, selected, onApplySelected }: {
+  // the photos selected, and a preset applied to all of them at once
+  selected: number;
+  onApplySelected: (p: Preset) => void;
   onImport: () => void;                  // presets or looks from files
   onExportPreset: (p: Preset) => void;
   onExportLook: (l: Look) => void;
@@ -274,7 +279,10 @@ export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, 
   }, [presets, looks]);
   const [shut, setShut] = useState<Set<string>>(() => loadShut(groups.filter((g) => g.title.startsWith("Film")).map((g) => g.title)));
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);      // the tile whose ⋯ menu is open
+  // the tile whose ⋯ menu is open: the menu is placed on the page, kept on
+  // screen, as the panel would clip it
+  const [menu, setMenu] = useState<string | null>(null);
+  const { at, close: closeMenu, toggle: toggleMenu, box: menuBox, menu: menuEl } = useCardMenu(menu);
   const [renaming, setRenaming] = useState<string | null>(null);
   useEffect(() => {
     if (!fold.n) return;
@@ -294,6 +302,7 @@ export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, 
     ?? items.find((it) => it.kind === "look" && it.l.name === look) ?? null;
   const pickName = pick ? (pick.kind === "preset" ? pick.p.name : pick.l.name) : null;
   const pickMine = pick?.kind === "preset" ? !pick.p.builtin : !!pick?.l.user;
+  const menuItem = at ? items.find((it) => keyOf(it) === menu) ?? null : null;
 
   useEffect(() => {
     onWant(groups.filter((g) => !shut.has(g.title)).flatMap((g) => g.items.map(keyOf)));
@@ -394,11 +403,7 @@ export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, 
                   return (
                     <div key={key} className={`tile${on ? " on" : ""}${disabled ? " disabled" : ""}`} title={name}
                          onMouseEnter={() => { if (!disabled) onHover(key); }}
-                         onMouseLeave={() => {
-                           onHover(null);
-                           if (confirming === key) setConfirming(null);
-                           if (menu === key) setMenu(null);
-                         }}
+                         onMouseLeave={() => onHover(null)}
                          onClick={() => {
                            if (disabled || renaming === key) return;
                            onHover(null);
@@ -426,40 +431,14 @@ export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, 
                       {it.kind === "preset" && newPhotos === it.p.id && (
                         <span className="tile-badge" title={t("dialogs.presets.appliedToNewPhotos")}>{t("dialogs.presets.newPhotos")}</span>
                       )}
-                      {(it.kind === "look" || !it.p.builtin) && renaming !== key && (
-                        <button className="more" title={it.kind === "look" ? (it.l.user ? t("dialogs.presets.exportOrDelete") : t("dialogs.presets.export"))
-                                                                             : t("dialogs.presets.renameUpdateExportDelete")}
-                                onClick={(e) => { e.stopPropagation(); setMenu(menu === key ? null : key); setConfirming(null); }}>⋯</button>
-                      )}
-                      {menu === key && it.kind === "preset" && (
-                        <div className="tile-menu" onClick={(e) => e.stopPropagation()}>
-                          <button onClick={() => { setMenu(null); setRenaming(key); }}>{t("dialogs.presets.rename")}</button>
-                          <button title={t("dialogs.presets.applyNewPhotoHint")}
-                                  onClick={() => { setMenu(null); onNewPhotos(newPhotos === it.p.id ? null : it.p.id); }}>
-                            {newPhotos === it.p.id ? t("dialogs.presets.stopApplyingNewPhotos") : t("dialogs.presets.applyNewPhotos")}</button>
-                          <button title={t("dialogs.presets.replaceWithCurrentHint")}
-                                  onClick={() => { setMenu(null); onUpdate(it.p); }}>{t("dialogs.presets.updateCurrent")}</button>
-                          <button title={t("dialogs.presets.saveToShareHint")}
-                                  onClick={() => { setMenu(null); onExportPreset(it.p); }}>{t("dialogs.presets.export")}</button>
-                          <button className={confirming === key ? "danger" : ""}
-                                  onClick={() => {
-                                    if (confirming === key) { setMenu(null); setConfirming(null); onDelete(it.p); }
-                                    else setConfirming(key);
-                                  }}>{confirming === key ? t("dialogs.presets.deleteConfirm") : t("dialogs.presets.delete")}</button>
-                        </div>
-                      )}
-                      {menu === key && it.kind === "look" && (
-                        <div className="tile-menu" onClick={(e) => e.stopPropagation()}>
-                          <button title={t("dialogs.presets.exportLookHint")}
-                                  onClick={() => { setMenu(null); onExportLook(it.l); }}>{t("dialogs.presets.export")}</button>
-                          {it.l.user && (
-                            <button className={confirming === key ? "danger" : ""}
-                                    onClick={() => {
-                                      if (confirming === key) { setMenu(null); setConfirming(null); onDeleteLook(it.l); }
-                                      else setConfirming(key);
-                                    }}>{confirming === key ? t("dialogs.presets.deleteConfirm") : t("dialogs.presets.delete")}</button>
-                          )}
-                        </div>
+                      {(it.kind === "look" || !it.p.builtin || selected > 1) && renaming !== key && (
+                        <span ref={at && menu === key ? menuBox : undefined}>
+                          <button className="more"
+                                  title={it.kind === "look" ? (it.l.user ? t("dialogs.presets.exportOrDelete") : t("dialogs.presets.export"))
+                                    : it.p.builtin ? t("dialogs.presets.applySelectedHint")
+                                    : t("dialogs.presets.renameUpdateExportDelete")}
+                                  onClick={(e) => { if (toggleMenu(e)) { setMenu(key); setConfirming(null); } }}>⋯</button>
+                        </span>
                       )}
                     </div>
                   );
@@ -469,6 +448,47 @@ export function PresetsPanel({ presets, looks, look, disabled, preview, onWant, 
           </div>
         );
       })}
+      {at && menuItem && createPortal(
+        <div ref={menuEl} className="context-menu" role="menu" style={{ left: at.x, top: at.y }}
+             onClick={(e) => e.stopPropagation()} onKeyDown={menuKeys}>
+          {menuItem.kind === "preset" && (selected > 1 || !menuItem.p.builtin) && (
+            <button title={t("dialogs.presets.applySelectedHint")} disabled={disabled || selected < 2}
+                    onClick={() => { closeMenu(); onApplySelected(menuItem.p); }}>
+              {t("dialogs.presets.applySelected", { count: Math.max(selected, 2) })}</button>
+          )}
+          {menuItem.kind === "preset" && !menuItem.p.builtin && (() => {
+            const p = menuItem.p, key = keyOf(menuItem);
+            return <>
+              <button onClick={() => { closeMenu(); setRenaming(key); }}>{t("dialogs.presets.rename")}</button>
+              <button title={t("dialogs.presets.applyNewPhotoHint")}
+                      onClick={() => { closeMenu(); onNewPhotos(newPhotos === p.id ? null : p.id); }}>
+                {newPhotos === p.id ? t("dialogs.presets.stopApplyingNewPhotos") : t("dialogs.presets.applyNewPhotos")}</button>
+              <button title={t("dialogs.presets.replaceWithCurrentHint")}
+                      onClick={() => { closeMenu(); onUpdate(p); }}>{t("dialogs.presets.updateCurrent")}</button>
+              <button title={t("dialogs.presets.saveToShareHint")}
+                      onClick={() => { closeMenu(); onExportPreset(p); }}>{t("dialogs.presets.export")}</button>
+              <button className={confirming === key ? "danger" : ""}
+                      onClick={() => {
+                        if (confirming === key) { closeMenu(); setConfirming(null); onDelete(p); }
+                        else setConfirming(key);
+                      }}>{confirming === key ? t("dialogs.presets.deleteConfirm") : t("dialogs.presets.delete")}</button>
+            </>;
+          })()}
+          {menuItem.kind === "look" && (() => {
+            const l = menuItem.l, key = keyOf(menuItem);
+            return <>
+              <button title={t("dialogs.presets.exportLookHint")}
+                      onClick={() => { closeMenu(); onExportLook(l); }}>{t("dialogs.presets.export")}</button>
+              {l.user && (
+                <button className={confirming === key ? "danger" : ""}
+                        onClick={() => {
+                          if (confirming === key) { closeMenu(); setConfirming(null); onDeleteLook(l); }
+                          else setConfirming(key);
+                        }}>{confirming === key ? t("dialogs.presets.deleteConfirm") : t("dialogs.presets.delete")}</button>
+              )}
+            </>;
+          })()}
+        </div>, document.body)}
     </div>
   );
 }
@@ -514,7 +534,11 @@ export function NewPresetDialog({ values, groups, forNewPhotos = false, onSave, 
             <input className="field" list="preset-groups" value={group} onChange={(e) => setGroup(e.target.value)} />
             <datalist id="preset-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
           </div>
-          <h3>{t("dialogs.presets.settings")}</h3>
+          <div className="preset-parts-head">
+            <h3>{t("dialogs.presets.settings")}</h3>
+            <button className="btn small" onClick={() => setOn(new Set(PARTS.map((p) => p.id)))}>{t("dialogs.presets.checkAll")}</button>
+            <button className="btn small" onClick={() => setOn(new Set())}>{t("dialogs.presets.checkNone")}</button>
+          </div>
           <div className="preset-parts">
             {PARTS.map((p) => (
               <label key={p.id} className="row check">
@@ -527,11 +551,7 @@ export function NewPresetDialog({ values, groups, forNewPhotos = false, onSave, 
               </label>
             ))}
           </div>
-          <div className="row">
-            <button className="btn small" onClick={() => setOn(new Set(PARTS.map((p) => p.id)))}>{t("dialogs.presets.checkAll")}</button>
-            <button className="btn small" onClick={() => setOn(new Set())}>{t("dialogs.presets.checkNone")}</button>
-          </div>
-          <label className="row check" title={t("dialogs.presets.applyNewPhotoHint")}>
+          <label className="row check new-photos" title={t("dialogs.presets.applyNewPhotoHint")}>
             <input type="checkbox" checked={forNew} onChange={(e) => setForNew(e.target.checked)} />
             {t("dialogs.presets.useForNewPhotos")}
           </label>

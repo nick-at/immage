@@ -112,6 +112,12 @@ and Grid view (below Find's filter footer):
   photo and selection stay in place.
 - **Previous** (⌥⌘V) pastes the previous photo's settings, the parts ticked
   in Copy Settings, onto the open photo or the selected photo in Grid view.
+- A preset's **⋯** in the Presets panel has **Apply to N selected photos**,
+  which applies that preset to the selection the same way
+  ([Presets](presets-and-looks.md#presets)).
+
+A photo holds a converted negative or a film simulation, not both: pasting
+one onto a photo that has the other turns the other off.
 
 **Copy Settings** groups: **Profile**, **Treatment**, **White Balance**,
 **Tone**, **Presence**, **Tone Curve**, **HSL / Color**, **B&W Mix**, **Color

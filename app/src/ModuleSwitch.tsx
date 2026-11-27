@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight } from "lucide-react";
-import { useDismiss } from "./MasksPanel";
+import { useDismiss } from "./cardMenu";
 import { loadModuleChoice, storeModuleChoice, storeModuleMode } from "./moduleChoice";
 import type { ModuleChoice } from "./manifest";
 import { t } from "./i18n";

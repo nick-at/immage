@@ -37,7 +37,8 @@ way from where the photo was, 200% goes twice as far. Double-click it for
 1. Edit a photo the way you want.
 2. Click **+** in the panel's toolbar.
 3. Name it, and choose or type a group.
-4. Tick the settings to include. **White Balance**, **Transform** and **Negative**
+4. Tick the settings to include, or use **Check All** and **Check None**
+   beside the Settings heading. **White Balance**, **Transform** and **Negative**
    start unticked. Negative includes the film conversion and both color profiles;
    crop is never included.
 5. Tick **Use for new photos** to have photos start from it.
@@ -47,6 +48,20 @@ The **⋯** on one of your presets has **Rename**, **Apply to new photos**
 (or **Stop applying**), **Update with current settings**, **Export…** and
 **Delete**.
 The preset new photos get carries a **new photos** badge.
+
+**Applying a preset to several photos**
+
+Select the photos in the filmstrip (⌘-click adds a photo, ⇧-click a range),
+then choose **Apply to N selected photos** from a preset's **⋯**. Built-in
+presets show the **⋯** for this while two or more photos are selected. The
+preset is applied to every selected photo at once, the same way Paste works,
+and a photo never edited before gets your new-photo settings first. It is
+one step: ⌘Z undoes it on all of them. **Amount** applies only to a preset
+applied to the open photo.
+
+A preset that turns on a film simulation turns off a converted negative on
+the photos that have one, as a photo holds one or the other. One that turns
+either off puts Basic's tools back on the modules Preferences picks.
 
 ## Looks
 

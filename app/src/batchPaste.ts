@@ -2,7 +2,7 @@
 // Copyright (C) 2026 the Immage authors
 import type { Clip } from "./CopySettings";
 import { Session, instanceKey, mapOpOf } from "./session";
-import { CONVERSIONS, TM_AGX, TM_SIGMOID, TONE_MAPPER_ALL_OPS } from "./manifest";
+import { CONVERSIONS, TM_AGX, TM_SIGMOID, TONE_MAPPER_ALL_OPS, type Values } from "./manifest";
 import { filterValuesForPhoto } from "./pasteDefaults";
 import { withModel } from "./aiModel";
 import { NO_REFINE, type ObjectShape, type Backdrop, type Mask } from "./masks";
@@ -47,6 +47,23 @@ export function replaceMasks(s: Session, target: Mask[]) {
   }
 }
 
+// A photo holds one conversion at a time, a negative or a film simulation,
+// as their panels keep it: values that turn one on turn the other off, and
+// a conversion turned off puts its tools back on the photo's own modules
+// (App.tsx, negOffEntries / sfOffEntries). Copy Settings' clips carry those
+// module choices already; a preset's values do not.
+export function conversionValues(values: Values, photo: Values, neutral: Values): Values {
+  const out = { ...values };
+  const on = CONVERSIONS.find((v) => out[v.flag] === 1);
+  for (const v of CONVERSIONS) {
+    if (on && v !== on && photo[v.flag] === 1 && !(v.flag in out)) out[v.flag] = 0;
+    if (out[v.flag] !== 0 || photo[v.flag] !== 1) continue;
+    for (const id of Object.keys(v.choices))
+      if (!(id in values) && neutral[id] !== undefined) out[id] = neutral[id];
+  }
+  return out;
+}
+
 // Both single-image paste and batches use the same mappings and special cases.
 export function applyClip(s: Session, c: Clip, reapplyLook = false) {
   if (c.look?.name && !c.look.path && (reapplyLook || c.look.name !== s.look))
@@ -54,7 +71,7 @@ export function applyClip(s: Session, c: Clip, reapplyLook = false) {
   s.endBaseline();
   // a negative's conversion or a film simulation, pasted onto a photo
   // without it, turns off the modules it replaces that no slider covers
-  const values = filterValuesForPhoto(c.values, s.toneMappable);
+  const values = conversionValues(filterValuesForPhoto(c.values, s.toneMappable), s.values, s.neutral);
   const converts = CONVERSIONS.filter((v) => values[v.flag] === 1 && s.values[v.flag] !== 1);
   if (values.tm_mode === TM_AGX || values.tm_mode === TM_SIGMOID) {
     s.disableOtherToneMappers({ op: values.tm_mode === TM_AGX ? "agx" : "sigmoid", priority: 0 });

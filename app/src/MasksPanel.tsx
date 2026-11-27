@@ -1,3 +1,4 @@
+import { useDismiss } from "./cardMenu";
 import { ContrastEqualizer } from "./ContrastEqualizer";
 import { SaturationCurve } from "./SaturationCurve";
 import { detailRows, isAdvancedControl } from "./DetailControls";
@@ -680,20 +681,6 @@ function MaskMenu({ onDuplicate, onRename, onReset, adjusted, onDelete }: {
       )}
     </span>
   );
-}
-
-// a menu closes on a click outside it, or Escape
-export function useDismiss(open: boolean, close: () => void, box: React.RefObject<HTMLElement | null>) {
-  const closer = useRef(close);
-  closer.current = close;
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) closer.current(); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closer.current(); };
-    window.addEventListener("pointerdown", away, true);
-    window.addEventListener("keydown", esc, true);
-    return () => { window.removeEventListener("pointerdown", away, true); window.removeEventListener("keydown", esc, true); };
-  }, [open, box]);
 }
 
 const ADD_ICON = svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>);

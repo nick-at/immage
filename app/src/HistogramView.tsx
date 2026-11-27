@@ -11,7 +11,7 @@ import { exposureLine } from "./MetadataPanel";
 import { icon } from "./icons";
 import { open } from "@tauri-apps/plugin-dialog";
 import { perf } from "./perf";
-import { useDismiss } from "./MasksPanel";
+import { useDismiss } from "./cardMenu";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useThemes } from "./themes";
 import { zoneAt } from "./zones";
